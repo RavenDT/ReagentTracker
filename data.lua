@@ -433,7 +433,26 @@ RT_REAGENTS = {
 
             
         },
-        Fishing = {}
+        Fishing = {
+            238371, -- Arcane Wyrmfish
+            238382, -- Gore Guppy
+            238378, -- Shimmersiren
+            238369, -- Bloomtail Minnow
+            238374, -- Tender Lumifin
+            238373, -- Ominous Octopus
+            238376, -- Lucky Loa
+            238380, -- Null Voidfish
+            238366, -- Lynxfish
+            238367, -- Root Crab
+            238377, -- Blood Hunter
+            238375, -- Fungalskin Pike
+            238383, -- Eversong Trout
+            238368, -- Twisted Tetra
+            238381, -- Hollow Grouper
+            238372, -- Restored Songfish
+            238384, -- Sunwell Fish
+            238370  -- Shimmer Spinefish
+        }
   },
 }
 
