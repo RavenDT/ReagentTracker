@@ -22,7 +22,15 @@ local EXPANSION_NAMES = {
 
 local TAB_ORDER = { "General", "Lumber", "Classic", "Outland", "Wotlk", "Cataclysm", "Pandaria", "Draenor", "Legion", "Bfa", "Shadowlands", "DragonIsles", "TheWarWithin", "Midnight" }
 
-panel.Tabs = {} 
+panel.Tabs = {}
+local refreshers = {}
+local function OnRefresh(fn) refreshers[#refreshers + 1] = fn end
+function RT:RefreshOptions()
+    if not panel.initialized then return end
+    panel.refreshing = true
+    for _, fn in ipairs(refreshers) do fn() end
+    panel.refreshing = false
+end 
 local ICON_SIZE = 32
 local ICONS_PER_ROW = 8
 local ROW_SPACING = 68
@@ -118,6 +126,7 @@ local function CreateGeneralOptions(parent)
     lock.text:SetText("Lock Tracker Position")
     lock:SetChecked(RT.db.locked); lock:SetScript("OnClick", function(self) RT.db.locked = self:GetChecked() end)
     Place(lock, 24, 8)
+    OnRefresh(function() lock:SetChecked(RT.db.locked) end)
 
     local orientBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     orientBtn:SetSize(180, 26)
@@ -127,11 +136,13 @@ local function CreateGeneralOptions(parent)
         self:SetText("Orientation: " .. RT.db.orientation); RT:UpdateTracker()
     end)
     Place(orientBtn, 26, 10)
+    OnRefresh(function() orientBtn:SetText("Orientation: " .. (RT.db.orientation or "Vertical")) end)
 
     local names = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
     names.text:SetText("Show Reagent Names")
     names:SetChecked(RT.db.showNames); names:SetScript("OnClick", function(self) RT.db.showNames = self:GetChecked(); RT:UpdateTracker() end)
     Place(names, 24, 6)
+    OnRefresh(function() names:SetChecked(RT.db.showNames) end)
 
     local labelPos = parent:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     labelPos:SetText("Text Position:")
@@ -149,17 +160,20 @@ local function CreateGeneralOptions(parent)
             UIDropDownMenu_AddButton(info)
         end
     end)
+    OnRefresh(function() UIDropDownMenu_SetText(dropdown, RT.db.textPosition or "Right") end)
     y = y - 36
 
     local cIcon = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
     cIcon.text:SetText("Count on Icon")
     cIcon:SetChecked(RT.db.showCountOnIcon); cIcon:SetScript("OnClick", function(self) RT.db.showCountOnIcon = self:GetChecked(); RT:UpdateTracker() end)
     Place(cIcon, 24, 4)
+    OnRefresh(function() cIcon:SetChecked(RT.db.showCountOnIcon) end)
 
     local cName = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
     cName.text:SetText("Count in Name")
     cName:SetChecked(RT.db.showCountInName); cName:SetScript("OnClick", function(self) RT.db.showCountInName = self:GetChecked(); RT:UpdateTracker() end)
     Place(cName, 24, 12)
+    OnRefresh(function() cName:SetChecked(RT.db.showCountInName) end)
 
     local function CreateSlider(label, min, max, dbKey, rel, yOff, step)
         local s = CreateFrame("Slider", nil, parent, "OptionsSliderTemplate")
@@ -168,6 +182,7 @@ local function CreateGeneralOptions(parent)
         s.Text:SetText(label .. ": " .. (RT.db[dbKey] or min))
         s:SetValue(RT.db[dbKey] or min)
         s:SetScript("OnValueChanged", function(self, v)
+            if panel.refreshing then return end
             if step and step < 1 then v = math.floor(v * 100) / 100 else v = math.floor(v) end
             RT.db[dbKey] = v; self.Text:SetText(label .. ": " .. v); RT:UpdateTracker()
             if RT_DetailMenu and RT_DetailMenu:IsShown() then 
@@ -185,6 +200,10 @@ local function CreateGeneralOptions(parent)
                     end
                 end
             end
+        end)
+        OnRefresh(function()
+            s:SetValue(RT.db[dbKey] or min)
+            s.Text:SetText(label .. ": " .. (RT.db[dbKey] or min))
         end)
         y = y - 40
         return s
@@ -219,6 +238,7 @@ local function CreateGeneralOptions(parent)
             cb:SetPoint("TOPLEFT", lastExp, "BOTTOMLEFT", 0, -2); cb.Text:SetText(EXPANSION_NAMES[key] or key)
             cb:SetChecked(RT.db.showExpansion[key] ~= false)
             cb:SetScript("OnClick", function(self) RT.db.showExpansion[key] = self:GetChecked(); RT:UpdateTracker() end)
+            OnRefresh(function() cb:SetChecked(RT.db.showExpansion[key] ~= false) end)
             lastExp = cb
         end
     end
@@ -310,6 +330,7 @@ local function PopulateExpansionTab(frame, key)
             end)
             
             UpdateVisuals()
+            OnRefresh(UpdateVisuals)
             itemsInThisCat = itemsInThisCat + 1
             col = col + 1
             if col >= ICONS_PER_ROW then col = 0; row = row + 1 end
@@ -328,7 +349,7 @@ panel:SetScript("OnShow", function(self)
         return
     end
 
-    if self.initialized then return end
+    if self.initialized then RT:RefreshOptions(); return end
     for i, key in ipairs(TAB_ORDER) do
         local tab = CreateCustomTab(EXPANSION_NAMES[key] or key, i)
         local wrapper = CreateFrame("Frame", nil, panel)
@@ -343,10 +364,167 @@ panel:SetScript("OnShow", function(self)
     local line = panel:CreateTexture(nil, "ARTWORK"); line:SetTexture("Interface\\Common\\UI-TooltipDivider-Transparent")
     line:SetHeight(2); line:SetPoint("TOPLEFT", 15, -h - 15); line:SetPoint("TOPRIGHT", -15, -h - 15)
     panel.Tabs[1]:Click(); self.initialized = true
+    RT:RefreshOptions()
 end)
 
 local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
 Settings.RegisterAddOnCategory(category)
+
+-- Account-wide profiles with a per-character active selection.
+local profilesPanel = CreateFrame("Frame")
+local profilesCategory = Settings.RegisterCanvasLayoutSubcategory(category, profilesPanel, "Profiles")
+
+local function ProfileMessage(message, ok)
+    print((ok and "|cff00ff00" or "|cffff7777") .. "Reagent Tracker: " .. message .. "|r")
+end
+
+profilesPanel:SetScript("OnShow", function(self)
+    if not RT.profileRoot then return end
+    if self.initialized then
+        self:Refresh()
+        return
+    end
+    self.initialized = true
+
+    local title = self:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 20, -20)
+    title:SetText("Profile Management")
+
+    local description = self:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    description:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
+    description:SetWidth(560)
+    description:SetJustifyH("LEFT")
+    description:SetText("Profiles are shared across the account. Each character chooses its own active profile. Inventory counts and character visibility are not affected.")
+
+    local function Label(text, y)
+        local label = self:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        label:SetPoint("TOPLEFT", 20, y)
+        label:SetText(text)
+        return label
+    end
+
+    local function Button(text, x, y, width, callback)
+        local button = CreateFrame("Button", nil, self, "UIPanelButtonTemplate")
+        button:SetPoint("TOPLEFT", x, y)
+        button:SetSize(width, 26)
+        button:SetText(text)
+        button:SetScript("OnClick", callback)
+        return button
+    end
+
+    Label("Active profile for this character:", -100)
+    local active = CreateFrame("Frame", "RT_ActiveProfileDropdown", self, "UIDropDownMenuTemplate")
+    active:SetPoint("TOPLEFT", 10, -120)
+    UIDropDownMenu_SetWidth(active, 220)
+
+    Label("New profile name (copies current settings):", -190)
+    local nameBox = CreateFrame("EditBox", nil, self, "InputBoxTemplate")
+    nameBox:SetPoint("TOPLEFT", 26, -217)
+    nameBox:SetSize(215, 24)
+    nameBox:SetAutoFocus(false)
+    nameBox:SetMaxLetters(40)
+    nameBox:SetScript("OnEscapePressed", function(box) box:ClearFocus() end)
+    Button("Create", 260, -214, 100, function()
+        local name = nameBox:GetText()
+        if RT:CreateProfile(name) then
+            nameBox:SetText("")
+            nameBox:ClearFocus()
+            ProfileMessage("Created and selected profile '" .. RT.activeProfile .. "'.", true)
+            self:Refresh()
+        else
+            ProfileMessage("Choose a unique name (1 to 40 characters).", false)
+        end
+    end)
+
+    Label("Copy settings from another profile into the active profile:", -290)
+    local source = CreateFrame("Frame", "RT_CopyProfileDropdown", self, "UIDropDownMenuTemplate")
+    source:SetPoint("TOPLEFT", 10, -315)
+    UIDropDownMenu_SetWidth(source, 220)
+    local sourceName
+    Button("Copy into active", 260, -312, 160, function()
+        if not sourceName or sourceName == RT.activeProfile then
+            ProfileMessage("Select a different source profile.", false)
+            return
+        end
+        StaticPopup_Show("RT_COPY_PROFILE_CONFIRM", nil, nil, {
+            source = sourceName, target = RT.activeProfile, refresh = function() self:Refresh() end,
+        })
+    end)
+
+    Label("Delete the active profile:", -395)
+    Button("Delete active", 20, -420, 145, function()
+        if RT.activeProfile == "Default" then
+            ProfileMessage("The Default profile cannot be deleted.", false)
+            return
+        end
+        StaticPopup_Show("RT_DELETE_PROFILE_CONFIRM", nil, nil, {
+            name = RT.activeProfile, refresh = function() self:Refresh() end,
+        })
+    end)
+
+    function self:Refresh()
+        UIDropDownMenu_SetText(active, RT.activeProfile or "Default")
+        if sourceName and not RT.profileRoot.profiles[sourceName] then sourceName = nil end
+        UIDropDownMenu_SetText(source, sourceName or "Select a source")
+    end
+
+    UIDropDownMenu_Initialize(active, function(_, level)
+        if level ~= 1 then return end
+        for _, profileName in ipairs(RT:GetProfileNames()) do
+            local name = profileName
+            local info = UIDropDownMenu_CreateInfo()
+            info.text = name
+            info.checked = (name == RT.activeProfile)
+            info.func = function()
+                RT:ActivateProfile(name)
+                self:Refresh()
+            end
+            UIDropDownMenu_AddButton(info, level)
+        end
+    end)
+
+    UIDropDownMenu_Initialize(source, function(_, level)
+        if level ~= 1 then return end
+        for _, profileName in ipairs(RT:GetProfileNames()) do
+            local name = profileName
+            local info = UIDropDownMenu_CreateInfo()
+            info.text = name
+            info.checked = (name == sourceName)
+            info.func = function()
+                sourceName = name
+                self:Refresh()
+            end
+            UIDropDownMenu_AddButton(info, level)
+        end
+    end)
+    self:Refresh()
+end)
+
+StaticPopupDialogs["RT_COPY_PROFILE_CONFIRM"] = {
+    text = "Replace the active profile settings with those of the selected source? This cannot be undone.",
+    button1 = "Copy", button2 = "Cancel",
+    OnAccept = function(_, data)
+        if RT:CopyProfile(data.source, data.target) then
+            ProfileMessage("Copied '" .. data.source .. "' into '" .. data.target .. "'.", true)
+            data.refresh()
+        end
+    end,
+    timeout = 0, whileDead = true, hideOnEscape = true,
+    preferredIndex = 3,
+}
+
+StaticPopupDialogs["RT_DELETE_PROFILE_CONFIRM"] = {
+    text = "Delete the selected profile? Characters using it will be switched to Default.",
+    button1 = "Delete", button2 = "Cancel",
+    OnAccept = function(_, data)
+        if RT:DeleteProfile(data.name) then
+            ProfileMessage("Deleted profile '" .. data.name .. "'.", true)
+            data.refresh()
+        end
+    end,
+    timeout = 0, whileDead = true, hideOnEscape = true,
+    preferredIndex = 3,
+}
 
 local function SlashHandler(msg)
     msg = msg:lower():trim()
