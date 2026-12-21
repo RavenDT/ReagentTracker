@@ -269,10 +269,14 @@ local function PopulateExpansionTab(frame, key)
             btn:SetSize(ICON_SIZE, ICON_SIZE + 28)
             btn:SetPoint("TOPLEFT", 20 + col * (ICON_SIZE + 40), y - row * ROW_SPACING)
             
-            local icon = btn:CreateTexture(nil, "ARTWORK")
+            local iconFrame = CreateFrame("Frame", nil, btn)
+            iconFrame:SetSize(ICON_SIZE, ICON_SIZE)
+            iconFrame:SetPoint("TOP", btn, "TOP")
+            local icon = iconFrame:CreateTexture(nil, "ARTWORK")
             icon:SetSize(ICON_SIZE, ICON_SIZE)
-            icon:SetPoint("TOP")
+            icon:SetAllPoints(iconFrame)
             icon:SetTexture(C_Item.GetItemIconByID(displayID))
+            RT:UpdateQualityOverlay(iconFrame, type(entry) == "number" and entry or nil)
             
             local nameText = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
             nameText:SetPoint("TOP", icon, "BOTTOM", 0, -4)
@@ -288,6 +292,7 @@ local function PopulateExpansionTab(frame, key)
                 OnItemNameReady(displayID, function(loadedName)
                     if loadedName then
                         nameText:SetText(loadedName)
+                        RT:UpdateQualityOverlay(iconFrame, type(entry) == "number" and entry or nil)
                     end
                 end)
             end

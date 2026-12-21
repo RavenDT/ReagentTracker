@@ -1,19 +1,18 @@
 RT_REAGENTS = {
     Lumber = {
-            245586, -- Ironwood Lumber (Classic)
-            242691, -- Olemba Lumber (Outland)
-            251762, -- Coldwind Lumber (Northrend)
-            251764, -- Ashwood Lumber (Cataclysm)
-            251763, -- Bamboo Lumber (Pandaria)
-            251766, -- Shadowmoon Lumber (Draenor)
-            251767, -- Fel-touched Lumber (Legion)
-            251768, -- Darkpine Lumber (Battle for Azeroth)
-            251772, -- Arden Lumber (Shadowlands)
-            251773, -- Dragonpine Lumber (Dragon Islands)
-            248012, -- Dornic Fir Lumber (The War Within)
-            256963, -- Thalassian Lumber (Midnight)
+        245586, -- Ironwood Lumber (Classic)
+        242691, -- Olemba Lumber (Outland)
+        251762, -- Coldwind Lumber (Northrend)
+        251764, -- Ashwood Lumber (Cataclysm)
+        251763, -- Bamboo Lumber (Pandaria)
+        251766, -- Shadowmoon Lumber (Draenor)
+        251767, -- Fel-touched Lumber (Legion)
+        251768, -- Darkpine Lumber (Battle for Azeroth)
+        251772, -- Arden Lumber (Shadowlands)
+        251773, -- Dragonpine Lumber (Dragon Islands)
+        248012, -- Dornic Fir Lumber (The War Within)
+        256963, -- Thalassian Lumber (Midnight)
     },
-
     Classic = {
         Mining = {
             2835, -- Rough Stone
@@ -43,7 +42,7 @@ RT_REAGENTS = {
             2450, -- Briarthorn
             2452,  -- Swiftthistle
             2453,  -- Bruiseweed
-            3820,  -- Stranglekelp       
+            3820,  -- Stranglekelp
             3369,  -- Grave Moss
             3355,  -- Wild Steelbloom
             3356,  -- Kingsblood
@@ -54,10 +53,10 @@ RT_REAGENTS = {
             3819, -- Dragons Teeth
             4625,  -- Firebloom
             8831,  -- Purple Lotus
-            8838,  -- Sungrass       
-            8839,  -- Blindweed            
-            8845,  -- Ghost Mushroom            
-            8846,  -- Gromsblood            
+            8838,  -- Sungrass
+            8839,  -- Blindweed
+            8845,  -- Ghost Mushroom
+            8846,  -- Gromsblood
             13464, -- Golden Sansam
             13463, -- Dreamfoil
             13465, -- Mountain Silversage
@@ -65,7 +64,6 @@ RT_REAGENTS = {
             13467, -- Icecap
             13468, -- Black Lotus
             8153, -- Wildvine
-            
         },
         Leather = {
             2318, -- Light Leather
@@ -119,14 +117,12 @@ RT_REAGENTS = {
             6291, -- Raw Brilliant Smallfish
         }
     },
-  
     Outland = {
         Mining = {
             23424, -- Fel Iron Ore
             23425, -- Adamantite Ore
             23426, -- Khorium Ore
             23427, -- Eternium Ore
-
         },
         Herbalism = {
             22785, -- Felweed
@@ -141,7 +137,6 @@ RT_REAGENTS = {
         },
         Cloth = {
             21877, -- Netherweave Cloth
-
         },
         Motes = {
             22572, -- Mote Of Air
@@ -167,9 +162,9 @@ RT_REAGENTS = {
     },
     Wotlk = {
         Mining = {
-            36909, -- Cobalt  Ore
+            36909, -- Cobalt Ore
             36912, -- Saronite Ore
-            36910, -- Titanium  Ore
+            36910, -- Titanium Ore
             49908, -- Primordial Saronite
         },
         Herbalism = {
@@ -334,19 +329,31 @@ RT_REAGENTS = {
         Cloth = {},
         Fishing = {}
     },
-
-
     DragonIsles = {
         Mining = {
-            {190395, 190396, 190394}, -- Serevite Ore
-            {189143, 188658, 190311}, -- Draconium Oore
-            {190312, 190313, 190314}, -- Khazgorite Ore
+            190395, -- Serevite Ore
+            190396,
+            190394,
+            189143, -- Draconium Oore
+            188658,
+            190311,
+            190312, -- Khazgorite Ore
+            190313,
+            190314,
         },
         Herbalism = {
-            { 191460, 191461, 191462 }, -- Hochenblume
-            { 191467, 191468, 191469 }, -- Bubble Poppy
-            { 191464, 191465, 191466 }, -- Saxifrage
-            { 191470, 191471, 191472 }, -- Writhebark
+            191460, -- Hochenblume
+            191461,
+            191462,
+            191467, -- Bubble Poppy
+            191468,
+            191469,
+            191464, -- Saxifrage
+            191465,
+            191466,
+            191470, -- Writhebark
+            191471,
+            191472,
         },
         Rousing = {
             190315, -- Rousing Earth
@@ -369,38 +376,66 @@ RT_REAGENTS = {
     },
     TheWarWithin = {
         Mining = {
-            {210930, 210931, 210932}, -- Bismuth
-            {210936, 210937, 210938}, -- Ironclaw Ore
-            {210933, 210934, 210935}, -- Aqirite
-            {238201, 238212, 238213}, -- Desolate Talus
+            210930, -- Bismuth
+            210931,
+            210932,
+            210936, -- Ironclaw Ore
+            210937,
+            210938,
+            210933, -- Aqirite
+            210934,
+            210935,
+            238201, -- Desolate Talus
+            238212,
+            238213,
             217707,                   -- Imperfect Null Stone
             210939,                   -- Null Stone
             240216,                   -- Kareshi Resonating Stone
         },
         Herbalism = {
-            {210796, 210797, 210798}, -- Mycobloom
-            {210805, 210806, 210807}, -- Blessing Blossom
-            {210808, 210809, 210810}, -- Arathors Spear
-            {210799, 210800, 210801}, -- Luredrop
-            {210802, 210803, 210804}, -- Orbinid
-            { 239690, 239691, 239692 }, -- Phantom Bloom
-            213197,                     -- Null Lotus
+            210796, -- Mycobloom
+            210797,
+            210798,
+            210805, -- Blessing Blossom
+            210806,
+            210807,
+            210808, -- Arathors Spear
+            210809,
+            210810,
+            210799, -- Luredrop
+            210800,
+            210801,
+            210802, -- Orbinid
+            210803,
+            210804,
+            239690, -- Phantom Bloom
+            239691,
+            239692,
+            213197, -- Null Lotus
             240194, -- Kareshi Lotus
         }
     },
     Midnight = {
         Mining = {
-            { 237359, 237361 }, -- Refulgent Copper Ore
-            { 237364, 237365 }, -- Brilliant Silver Ore
-            { 237362, 237363 }, -- Umbral Tin Ore
+            237359, -- Refulgent Copper Ore - Tier 1
+            237361, -- Refulgent Copper Ore - Tier 2
+            237364, -- Brilliant Silver Ore - Tier 1
+            237365, -- Brilliant Silver Ore - Tier 2
+            237362, -- Umbral Tin Ore - Tier 1
+            237363, -- Umbral Tin Ore - Tier 2
             237366, -- Dazzling Thorium
         },
         Herbalism = {
-            { 236761, 236767 }, -- Tranquility Bloom
-            { 236776, 236777 }, -- Argentleaf
-            { 236774, 236775 }, -- Azeroot
-            { 236778, 236779 }, -- Mana Lily
-            { 236770, 236771 }, -- Sanguithorn
+            236761, -- Tranquility Bloom
+            236767,
+            236776, -- Argentleaf
+            236777,
+            236774, -- Azeroot
+            236775,
+            236778, -- Mana Lily
+            236779,
+            236770, -- Sanguithorn
+            236771,
             236780, -- Nocturnal Lotus
         },
         Motes = {
@@ -410,28 +445,35 @@ RT_REAGENTS = {
             236952, -- Mote of Pure Void
         },
         Cloth = {
-            {236963, 236965 }, -- Bright Linen
+            236963, -- Bright Linen
+            236965,
         },
         Skinning = {
-            { 238511, 238512 }, -- Void-tempered Leather
-            { 238513, 238514 }, -- Void-tempered Scales
-            { 238518, 238519 }, -- Void-tempered Hide
-            { 238520, 238521 }, -- Void-tempered Plating
-            238523,             -- Carving Canine
-            238522,             -- Peerless plumage
-            238525,             -- Fantastic fur
-            238529,             -- Majestic Hide
-            238530,             -- Majestic Fin
-            238528, -- Majestic Claw 
-            
+            238511, -- Void-tempered Leather
+            238512,
+            238513, -- Void-tempered Scales
+            238514,
+            238518, -- Void-tempered Hide
+            238519,
+            238520, -- Void-tempered Plating
+            238521,
+            238523, -- Carving Canine
+            238522, -- Peerless plumage
+            238525, -- Fantastic fur
+            238529, -- Majestic Hide
+            238530, -- Majestic Fin
+            238528, -- Majestic Claw
+
         },
         Pigments = {
-            {245807, 245808}, -- Powder pigment
-            { 245803, 245804 }, -- Argentleaf pigment
-            { 245867, 245866 }, -- Mana Lily pigment
-            {245865, 245864}, -- Sanguithorn pigment
-
-            
+            245807, -- Powder pigment
+            245808,
+            245803, -- Argentleaf pigment
+            245804,
+            245867, -- Mana Lily pigment
+            245866,
+            245865, -- Sanguithorn pigment
+            245864,
         },
         Fishing = {
             238371, -- Arcane Wyrmfish
@@ -456,9 +498,41 @@ RT_REAGENTS = {
   },
 }
 
+RT_QUALITY_GROUPS = {
+    { 190395, 190396, 190394 },
+    { 189143, 188658, 190311 },
+    { 190312, 190313, 190314 },
+    { 191460, 191461, 191462 },
+    { 191467, 191468, 191469 },
+    { 191464, 191465, 191466 },
+    { 191470, 191471, 191472 },
+    { 210930, 210931, 210932 },
+    { 210936, 210937, 210938 },
+    { 210933, 210934, 210935 },
+    { 238201, 238212, 238213 },
+    { 210796, 210797, 210798 },
+    { 210805, 210806, 210807 },
+    { 210808, 210809, 210810 },
+    { 210799, 210800, 210801 },
+    { 210802, 210803, 210804 },
+    { 239690, 239691, 239692 },
+    { 236761, 236767 },
+    { 236776, 236777 },
+    { 236774, 236775 },
+    { 236778, 236779 },
+    { 236770, 236771 },
+    { 236963, 236965 },
+    { 238511, 238512 },
+    { 238513, 238514 },
+    { 238518, 238519 },
+    { 238520, 238521 },
+    { 245807, 245808 },
+    { 245803, 245804 },
+    { 245867, 245866 },
+    { 245865, 245864 },
+}
+
 RT_PIGMENTREAGENTS = {
-   
- 
     [765] = { -- Silverleaf milling
         input = 5,
         output = {
@@ -479,8 +553,7 @@ RT_PIGMENTREAGENTS = {
             [43103] = 0.5,
         }
     },
-
-    [236761] = {-- Tranquility Bloom 1-star milling 
+    [236761] = { -- Tranquility Bloom 1-star milling
         input = 10,
         output = {
         [245807] = 13

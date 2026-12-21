@@ -1,6 +1,69 @@
 local addonName, RT = ...
 RT.IconFrames = RT.IconFrames or {}
 
+-- Shared upper-left quality badge for tracker icons and option icons.
+-- Blizzard's overlay helper uses the same appearance as inventory buttons.
+function RT:UpdateQualityOverlay(iconFrame, itemID)
+    local itemInfo = itemID and ("item:" .. itemID)
+    local quality = itemInfo and C_TradeSkillUI.GetItemReagentQualityByItemInfo(itemInfo)
+
+    if not quality then
+        if ClearItemCraftingQualityOverlay then
+            ClearItemCraftingQualityOverlay(iconFrame)
+        end
+        if iconFrame.rtQualityFallback then iconFrame.rtQualityFallback:Hide() end
+        return
+    end
+
+    if SetItemCraftingQualityOverlay then
+        if iconFrame.rtQualityFallback then iconFrame.rtQualityFallback:Hide() end
+        SetItemCraftingQualityOverlay(iconFrame, itemInfo)
+        return
+    end
+
+    -- Fallback for clients where Blizzard's shared item-button helper is unavailable.
+    if not iconFrame.rtQualityFallback then
+        local badge = iconFrame:CreateTexture(nil, "OVERLAY", nil, 7)
+        badge:SetPoint("TOPLEFT", iconFrame, "TOPLEFT", -3, 2)
+        iconFrame.rtQualityFallback = badge
+    end
+    local atlas = ("Professions-Icon-Quality-Tier%d-Inv"):format(quality)
+    if C_Texture.GetAtlasInfo(atlas) then
+        iconFrame.rtQualityFallback:SetAtlas(atlas, true)
+        iconFrame.rtQualityFallback:Show()
+    else
+        iconFrame.rtQualityFallback:Hide()
+    end
+end
+
+-- Older saved selections were chained quality IDs, e.g. "123_456".
+-- Expand these into separate selections without losing selected resources.
+local migrationFinished
+local function MigrateGroupedSelections()
+    if migrationFinished or not RT_QUALITY_GROUPS then return end
+    migrationFinished = true
+    local dbs = {}
+    if RT.profileRoot and RT.profileRoot.profiles then
+        for _, profile in pairs(RT.profileRoot.profiles) do dbs[#dbs + 1] = profile end
+    elseif RT.db then
+        dbs[1] = RT.db
+    end
+    for _, settings in ipairs(dbs) do
+        local enabled = settings.enabled
+        if enabled then
+            for _, family in ipairs(RT_QUALITY_GROUPS) do
+                local oldKey = table.concat(family, "_")
+                if enabled[oldKey] then
+                    for _, id in ipairs(family) do enabled[tostring(id)] = true end
+                end
+                enabled[oldKey] = nil
+            end
+        end
+        -- Grouped goals cannot be divided faithfully between different qualities.
+        -- Leave legacy goal entries intact rather than inventing per-quality targets.
+    end
+end
+
 local function GetQualityIcon(quality)
     if not quality or quality < 1 or quality > 3 then return "" end
     local atlas = ({"Professions-Icon-Quality-Tier1", "Professions-Icon-Quality-Tier2", "Professions-Icon-Quality-Tier3"})[quality]
@@ -339,6 +402,7 @@ ShowDetailMenu = function(anchor, entry, title)
 end
 
 function RT:UpdateTracker()
+    MigrateGroupedSelections()
     if not self.frame or not self.db or not self.charDb then return end
     if self.charDb.visible == false then self.frame:Hide(); return else self.frame:Show() end
     if not next(pigmentOutputMap) and RT_PIGMENTREAGENTS then
@@ -472,6 +536,7 @@ function RT:UpdateTracker()
             RT.IconFrames[i] = row
         end
         row:Show(); row:SetSize(self.db.iconSize, self.db.iconSize); row.tex:SetTexture(C_Item.GetItemIconByID(displayID))
+        self:UpdateQualityOverlay(row, type(entry) == "number" and entry or nil)
         
         local goal, countLabel = self.db.goals[key], tostring(count)
         if goal and goal > 0 then countLabel = count .. "/" .. goal end
