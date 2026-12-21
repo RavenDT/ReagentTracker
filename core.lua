@@ -6,7 +6,6 @@ local defaults = {
     enabled = {},
     showExpansion = {},
     goals = {},
-    charData = {}, 
     iconSize = 32,
     counterFontSize = 12,
     nameFontSize = 14,
@@ -33,6 +32,124 @@ local function CopyDefaults(src, dst)
         end
     end
     return dst
+end
+
+-- Profile settings are account-wide. Each character selects its own profile.
+-- Inventory and character visibility remain outside profiles.
+local PROFILE_KEYS = {
+    "enabled", "showExpansion", "goals", "iconSize", "counterFontSize",
+    "nameFontSize", "detailScale", "detailFontSize", "showNames",
+    "showCountOnIcon", "showCountInName", "orientation", "textPosition",
+    "scale", "locked", "spacing", "position",
+}
+
+local function DeepCopy(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for k, v in pairs(value) do copy[k] = DeepCopy(v) end
+    return copy
+end
+
+local function NewProfile(source)
+    local profile = {}
+    for _, key in ipairs(PROFILE_KEYS) do
+        local value = source and source[key]
+        if value == nil then value = defaults[key] end
+        profile[key] = DeepCopy(value)
+    end
+    return profile
+end
+
+local function AttachSharedData(profile)
+    -- __index is reconstructed on login, never serialized as SavedVariables.
+    return setmetatable(profile, {
+        __index = function(_, key)
+            if key == "charData" or key == "warbandItems" or key == "charSettings" then
+                return RT.profileRoot[key]
+            end
+        end,
+    })
+end
+
+function RT:InitializeProfiles()
+    local root = ReagentTrackerDB or {}
+    ReagentTrackerDB = root
+    root.charData = root.charData or {}
+    root.warbandItems = root.warbandItems or {}
+    root.charSettings = root.charSettings or {}
+    root.characterProfiles = root.characterProfiles or {}
+    if not root.profiles then
+        -- Preserve existing pre-profile settings on first upgrade.
+        root.profiles = { Default = NewProfile(root) }
+    end
+    if not root.profiles.Default then
+        root.profiles.Default = NewProfile()
+    end
+    self.profileRoot = root
+    local charKey = UnitName("player") .. "-" .. GetRealmName()
+    root.charSettings[charKey] = root.charSettings[charKey] or { visible = true }
+    self.charDb = root.charSettings[charKey]
+    local selected = root.characterProfiles[charKey] or "Default"
+    if not root.profiles[selected] then selected = "Default" end
+    root.characterProfiles[charKey] = selected
+    self.activeProfile = selected
+    self.db = AttachSharedData(CopyDefaults(defaults, root.profiles[selected]))
+end
+
+function RT:GetProfileNames()
+    local names = {}
+    if not self.profileRoot then return names end
+    for name in pairs(self.profileRoot.profiles) do names[#names + 1] = name end
+    table.sort(names)
+    return names
+end
+
+function RT:ActivateProfile(name)
+    local root = self.profileRoot
+    if not root or not root.profiles[name] then return false end
+    local charKey = UnitName("player") .. "-" .. GetRealmName()
+    root.characterProfiles[charKey] = name
+    self.activeProfile = name
+    self.db = AttachSharedData(CopyDefaults(defaults, root.profiles[name]))
+    if self.frame then
+        local p = self.db.position
+        self.frame:ClearAllPoints()
+        self.frame:SetPoint(p.point, UIParent, p.relativePoint, p.x, p.y)
+    end
+    if self.UpdateTracker then self:UpdateTracker() end
+    if self.RefreshOptions then self:RefreshOptions() end
+    return true
+end
+
+function RT:CreateProfile(name)
+    if not self.profileRoot or type(name) ~= "string" then return false end
+    name = name:match("^%s*(.-)%s*$")
+    if name == "" or #name > 40 or self.profileRoot.profiles[name] then return false end
+    self.profileRoot.profiles[name] = NewProfile(self.db)
+    return self:ActivateProfile(name)
+end
+
+function RT:CopyProfile(sourceName, targetName)
+    local root = self.profileRoot
+    if not root or not root.profiles[sourceName] or not root.profiles[targetName] then return false end
+    if sourceName == targetName then return false end
+    -- Rewrite the existing table, so other characters sharing it stay in sync.
+    local target = root.profiles[targetName]
+    local replacement = NewProfile(root.profiles[sourceName])
+    for _, key in ipairs(PROFILE_KEYS) do target[key] = replacement[key] end
+    if targetName == self.activeProfile then self:ActivateProfile(targetName) end
+    return true
+end
+
+function RT:DeleteProfile(name)
+    local root = self.profileRoot
+    if not root or name == "Default" or not root.profiles[name] then return false end
+    root.profiles[name] = nil
+    for charKey, selected in pairs(root.characterProfiles) do
+        if selected == name then root.characterProfiles[charKey] = "Default" end
+    end
+    if self.activeProfile == name then self:ActivateProfile("Default") end
+    return true
 end
 
 RT.ItemMap = {} 
@@ -66,7 +183,7 @@ local function UpdateItemData(charKey, id)
     RT.db.charData[charKey].items[id] = (bags > 0) and bags or nil
     RT.db.charData[charKey].bankItems[id] = (personalBank > 0) and personalBank or nil
     
-    RT.db.warbandItems = RT.db.warbandItems or {}
+    RT.profileRoot.warbandItems = RT.profileRoot.warbandItems or {}
     local totalWithWarband = C_Item.GetItemCount(id, true, false, true, true) or 0
     local warbandOnly = totalWithWarband - totalWithBank
     RT.db.warbandItems[id] = (warbandOnly > 0) and warbandOnly or nil
@@ -145,13 +262,7 @@ local itemInfoUpdatePending = false
 
     f:SetScript("OnEvent", function(_, event, addon)
     if event == "ADDON_LOADED" and addon == addonName then
-        ReagentTrackerDB = CopyDefaults(defaults, ReagentTrackerDB or {})
-        RT.db = ReagentTrackerDB
-        
-        local charKey = UnitName("player") .. "-" .. GetRealmName()
-        RT.db.charSettings = RT.db.charSettings or {}
-        RT.db.charSettings[charKey] = RT.db.charSettings[charKey] or { visible = true }
-        RT.charDb = RT.db.charSettings[charKey]
+        RT:InitializeProfiles()
 
         if RT_REAGENTS then
             BuildItemMap(RT_REAGENTS)
@@ -160,8 +271,7 @@ local itemInfoUpdatePending = false
 
     if event == "PLAYER_LOGIN" then
         if not RT.db then
-            ReagentTrackerDB = CopyDefaults(defaults, ReagentTrackerDB or {})
-            RT.db = ReagentTrackerDB 
+            RT:InitializeProfiles() 
         end
 
         if RT.CreateTracker then
